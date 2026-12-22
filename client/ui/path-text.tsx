@@ -101,6 +101,18 @@ export interface PathTextProps {
   inline?: boolean;
   /** Overrides the context's `reveal`. */
   onReveal?(absolutePath: string): void;
+  /**
+   * Opens a preview in this client on both pointer and touch devices. `open`
+   * opens the path's preview panel as a window, which keeps the size it opens
+   * at, so call it once the content is there. Absent inside another preview,
+   * where no panel can open.
+   */
+  onPreview?(open?: () => void): void;
+  /**
+   * What the path's preview panel shows in place of the path itself: its
+   * header and body.
+   */
+  previewContent?: ReactNode;
   /** Characters before middle truncation; defaults to 40 compact / 72 desktop. */
   budget?: number;
   /**
@@ -140,6 +152,8 @@ export function PathText({
   verbatim = false,
   inline = false,
   onReveal,
+  onPreview,
+  previewContent,
   budget,
   copyOnHover = true,
   style,
@@ -199,7 +213,8 @@ export function PathText({
 
   const copyAbsolute = () => void copy(formatted.absolutePath, { feedback: "toast", label: "Copy path" });
   const onPress = () => {
-    if (touchFirst || !reveal) copyAbsolute();
+    if (onPreview) onPreview(preview.pop);
+    else if (touchFirst || !reveal) copyAbsolute();
     else reveal(formatted.absolutePath);
   };
 
@@ -235,8 +250,8 @@ export function PathText({
         // it is a <div> with role="button" (see `useContainerButton`).
         accessibilityRole={button.accessibilityRole}
         accessibilityLabel={formatted.absolutePath}
-        accessibilityHint={touchFirst || !reveal ? "Copies the path" : "Opens or reveals the path"}
-        onPress={rowBodyPress ?? onPress}
+        accessibilityHint={onPreview ? "Previews task output" : touchFirst || !reveal ? "Copies the path" : "Opens or reveals the path"}
+        onPress={onPreview ? onPress : rowBodyPress ?? onPress}
         delayLongPress={rowBodyPress ? 500 : undefined}
         onLongPress={rowLongPress ?? (capabilities.touch ? copyAbsolute : undefined)}
         {...(Platform.OS === "web" ? null : hoverProps)}
@@ -290,15 +305,17 @@ export function PathText({
       ) : null}
     </Pressable>
       {preview.open ? <HoverPreview preview={preview} tokens={tokens}>
-        {/* The same toolbar as every other preview: copy, and the window button. */}
-        <HoverPreviewHeader tokens={tokens}>
-          <ToolbarCopyButton text={formatted.absolutePath} icon="Link" tokens={tokens} label="Copy path" />
-        </HoverPreviewHeader>
-        <HoverPreviewBody>
-          <Text {...(codeSurface as object)} selectable style={[styles.tooltipText, { color: tokens.foreground, fontFamily: tokens.fontMono }]}>
-            {formatted.absolutePath}{formatted.suffix}
-          </Text>
-        </HoverPreviewBody>
+        {previewContent ?? <>
+          {/* The same toolbar as every other preview: copy, and the window button. */}
+          <HoverPreviewHeader tokens={tokens}>
+            <ToolbarCopyButton text={formatted.absolutePath} icon="Link" tokens={tokens} label="Copy path" />
+          </HoverPreviewHeader>
+          <HoverPreviewBody>
+            <Text {...(codeSurface as object)} selectable style={[styles.tooltipText, { color: tokens.foreground, fontFamily: tokens.fontMono }]}>
+              {formatted.absolutePath}{formatted.suffix}
+            </Text>
+          </HoverPreviewBody>
+        </>}
       </HoverPreview> : null}
     </>
   );

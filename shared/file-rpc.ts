@@ -39,3 +39,16 @@ export const revealPathRpc = defineRpc({
     errorApp: z.enum(FILE_OPEN_APPS).optional(),
   }),
 });
+
+export const taskOutputRpc = defineRpc({
+  name: "file.task-output",
+  input: z.object({ path: z.string(), offset: z.number().int().nonnegative().optional() }),
+  output: z.object({
+    text: z.string(),
+    /** Where the next read starts; null at the end of the file. */
+    next: z.number().nullable(),
+    /** The whole file's size in bytes. */
+    size: z.number(),
+    error: z.enum(["missing", "unavailable"]).optional(),
+  }),
+});

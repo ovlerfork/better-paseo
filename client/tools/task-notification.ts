@@ -56,7 +56,7 @@ export function readTaskNotification({ status, detail, metadata }: ActivityInput
   if (result) sections.push({ label: "Result", text: result, format: "markdown" });
   const note = raw ? tag(raw, "note") : undefined;
   if (note) sections.push({ label: "Note", text: note, format: "markdown" });
-  if (outputFile) sections.push({ label: "Output", text: outputFile, format: "path" });
+  if (outputFile) sections.push({ label: "Output", text: outputFile, format: "task-output" });
   return {
     verb, target: subject, meta: exit !== undefined ? [`exit ${exit}`] : [],
     icon: failed ? "CircleX" : stopped ? "CircleSlash" : "CircleCheck",

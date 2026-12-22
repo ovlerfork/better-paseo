@@ -16,7 +16,7 @@ export interface ActivitySection {
   label?: string;
   text: string;
   /** Prose as markdown, code in the code face, or a file path. */
-  format: "markdown" | "code" | "path";
+  format: "markdown" | "code" | "path" | "task-output";
   /** The code's language, for highlighting. */
   language?: string;
 }

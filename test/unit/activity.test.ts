@@ -38,7 +38,7 @@ describe("Claude task notifications", () => {
         outputFile: `${sessionDir}/bx5.output` } };
     expect(row(call)).toEqual({ verb: "Command finished", target: "Run tests", meta: ["exit 0"], tone: "default",
       iconTone: "success" });
-    expect(view(call).activity?.sections).toEqual([{ label: "Output", text: `${sessionDir}/bx5.output`, format: "path" }]);
+    expect(view(call).activity?.sections).toEqual([{ label: "Output", text: `${sessionDir}/bx5.output`, format: "task-output" }]);
     // Only the fields a row reads ride along.
     expect(transform(call)!.items[0]!.data).toMatchObject({ metadata: { taskId: "bx5", status: "completed",
       outputFile: `${sessionDir}/bx5.output` } });

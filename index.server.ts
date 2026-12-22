@@ -10,7 +10,7 @@ import { createUpdateCheck, startAutomaticUpdateCheck } from "./server/update-ch
 import { pluginDataDir } from "./server/plugin-data";
 import { openSystemTerminal } from "./server/open-terminal";
 import { PREFERENCES_SETTINGS, type FileOpenApp } from "./shared/preferences-settings";
-import { installedEditorsRpc, revealPathRpc, type FileOpenErrorKind } from "./shared/file-rpc";
+import { installedEditorsRpc, revealPathRpc, taskOutputRpc, type FileOpenErrorKind } from "./shared/file-rpc";
 import { embeddedFontsRpc } from "./shared/font-rpc";
 import { type HighlightLine, type HighlightToken, highlightRpc } from "./shared/highlight-rpc";
 import { imageRpc } from "./shared/image-rpc";
@@ -22,6 +22,7 @@ import { MARK_BITMAPS } from "./server/mark-bitmaps";
 import { writePerfDump } from "./server/perf-dump";
 import { registerTasksServer } from "./server/tasks/register";
 import { registerTurnUsageServer } from "./server/turn-usage";
+import { readTaskOutput } from "./server/task-output";
 import { launches } from "./server/open-path";
 import { EditorUnavailableError, installedEditors } from "./server/editor-target";
 import { LaunchUnconfirmedError, openInEditor, openWithShell } from "./server/open-process";
@@ -486,6 +487,14 @@ export default function contribute(server: PluginServerContext) {
   // Each turn's token usage, kept on disk for the turn details.
   registerTurnUsageServer(server);
 
+  server.handle(taskOutputRpc, async (input) => {
+    try {
+      return await readTaskOutput(input);
+    } catch (error) {
+      const missing = (error as NodeJS.ErrnoException).code === "ENOENT";
+      return { text: "", next: null, size: 0, error: missing ? "missing" as const : "unavailable" as const };
+    }
+  });
   server.handle(installedEditorsRpc, async () => ({ apps: await installedEditors() }));
   server.handle(revealPathRpc, async (input) => {
     const resolved = await resolveSelector(input.path, input.cwd);

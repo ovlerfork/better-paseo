@@ -16,7 +16,8 @@ vi.mock("@getpaseo/plugin/client/ui", async () => {
     useToast: () => ({ show: clipboard.show, error: clipboard.error }),
   };
 });
-vi.mock("@getpaseo/plugin/client", () => ({ useAgent: () => undefined, useWorkspace: () => undefined }));
+const readOutput = vi.hoisted(() => vi.fn());
+vi.mock("@getpaseo/plugin/client", () => ({ useAgent: () => undefined, useWorkspace: () => undefined, useRpc: () => readOutput }));
 vi.mock("../../client/ui/use-input-capabilities", () => ({
   noteHover() {},
   useInputCapabilities: () => ({ hover: true, touch: false, compact: false, native: false }),
@@ -38,6 +39,7 @@ vi.mock("../../client/web", () => ({
 }));
 import { buildThemeTokens } from "../../client/components/theme-tokens";
 import { PathText } from "../../client/ui/path-text";
+import { TaskOutputPath } from "../../client/components/task-output";
 import { PREVIEW_OPEN_MS } from "../../client/ui/hover-preview";
 import { resetEnhancerPreferences } from "../../client/preferences";
 
@@ -108,6 +110,41 @@ describe("a path's hover copy icon", () => {
     expect(icon().props.disabled).toBe(false);
     await act(async () => icon().props.onPress());
     expect(clipboard.copyText).toHaveBeenCalledWith("/tmp/project/a.ts");
+    act(() => renderer.unmount());
+  });
+});
+
+describe("a task's output path", () => {
+  const path = "/tmp/claude-0/-workspace-rune/426d817b-2408-4960-af78-db66f2082985/tasks/bmyhv7nzh.output";
+  const shownText = (node: TestRenderer.ReactTestInstance) => JSON.stringify(node.findAll((child) => (child.type as unknown) === "Text")
+    .map((child) => child.children.filter((part) => typeof part === "string").join("")));
+
+  it("opens the file's contents in a window on press, and reads on to the end", async () => {
+    readOutput.mockResolvedValueOnce({ text: "first part\n", next: 11, size: 22 })
+      .mockResolvedValueOnce({ text: "second part", next: null, size: 22 });
+    let renderer!: ReturnType<typeof TestRenderer.create>;
+    act(() => { renderer = TestRenderer.create(React.createElement(TaskOutputPath, { path, tokens })); });
+    expect(readOutput).not.toHaveBeenCalled();
+    const button = (label: string) => renderer.root.findAll((node) =>
+      (node.type as unknown) === "Pressable" && node.props.accessibilityLabel === label);
+    await act(async () => button(path)[0]!.props.onPress());
+    const panel = renderer.root.find((node) => (node.type as unknown) === "View" && node.props.testID === "hover-preview");
+    expect(shownText(panel)).toContain("first part");
+    await act(async () => button("Load more output")[0]!.props.onPress());
+    expect(readOutput).toHaveBeenLastCalledWith({ path, offset: 11 });
+    expect(button("Load more output")).toHaveLength(0);
+    await act(async () => button("Copy output")[0]!.props.onPress());
+    expect(clipboard.copyText).toHaveBeenCalledWith("first part\nsecond part");
+    act(() => renderer.unmount());
+  });
+
+  it("says so when the file is gone", async () => {
+    readOutput.mockResolvedValueOnce({ text: "", next: null, size: 0, error: "missing" });
+    let renderer!: ReturnType<typeof TestRenderer.create>;
+    act(() => { renderer = TestRenderer.create(React.createElement(TaskOutputPath, { path, tokens })); });
+    act(() => pointer.enter?.());
+    await act(async () => { vi.advanceTimersByTime(PREVIEW_OPEN_MS); });
+    expect(shownText(renderer.root)).toContain("This output file no longer exists.");
     act(() => renderer.unmount());
   });
 });

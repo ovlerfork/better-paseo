@@ -23,6 +23,7 @@ import type { ImageFile } from "../image-file";
 import { selectableSurface, unselectable } from "./selection";
 import { selectionCodeText, selectionSurface } from "./selection-actions";
 import { useToast } from "@getpaseo/plugin/client/ui";
+import { TaskOutputPath } from "./task-output";
 import { DISCLOSURE_HEADER, DisclosureHeader, RowIcon, RowPaletteContext, RowText } from "../ui/disclosure-header";
 import { STICKY_SUPPORTED, StickyCard } from "../ui/sticky-header";
 import { useScrollAnchor } from "../ui/scroll-anchor";
@@ -1206,6 +1207,8 @@ function ToolBody({ data, tokens: given, compact, imageFile, revealFile, display
               {section.label ? <Text style={styles.sectionTitle}>{section.label}</Text> : null}
               {section.format === "markdown" ? (
                 <MarkdownView text={section.text} tokens={tokens} variant="compact" size={blockProseBase(tokens.typography)} />
+              ) : section.format === "task-output" ? (
+                <TaskOutputPath key={section.text} path={section.text} tokens={tokens} compact={compact} />
               ) : section.format === "path" ? (
                 <PathText path={section.text} tokens={tokens} compact={compact} onReveal={revealFile} />
               ) : (
